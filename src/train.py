@@ -27,13 +27,20 @@ from .common import prepare_run_paths, set_global_seeds, timestamped_run_name
 class NormalizedEvalCallback(EvalCallback):
     """EvalCallback that keeps observation normalization stats in sync."""
 
-    def __init__(self, training_env: VecNormalize, *args, **kwargs) -> None:
+    def __init__(
+        self,
+        source_env: VecNormalize,
+        *args,
+        **kwargs,
+    ) -> None:
         super().__init__(*args, **kwargs)
-        self.training_env = training_env
+        # EvalCallback already exposes a read-only training_env property,
+        # so we store our reference under a different name.
+        self._source_env = source_env
 
     def _on_step(self) -> bool:
         if isinstance(self.eval_env, VecNormalize):
-            sync_envs_normalization(self.training_env, self.eval_env)
+            sync_envs_normalization(self._source_env, self.eval_env)
         return super()._on_step()
 
 
@@ -207,7 +214,7 @@ def main() -> None:
     )
 
     eval_callback = NormalizedEvalCallback(
-        training_env=train_env,
+        source_env=train_env,
         eval_env=eval_env,
         best_model_save_path=str(paths.models_dir),
         log_path=str(paths.monitor_dir / "eval_metrics"),

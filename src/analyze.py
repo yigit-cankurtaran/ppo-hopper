@@ -25,7 +25,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--model-path", type=str, default=None, help="Optional override for the checkpoint to load.")
     parser.add_argument("--episodes", type=int, default=5, help="Episodes to average during model evaluation.")
     parser.add_argument("--seed", type=int, default=123, help="Seed for the evaluation environment.")
-    parser.add_argument("--env-id", type=str, default="Hopper-v4", help="Env id to recreate for evaluation.")
+    parser.add_argument("--env-id", type=str, default="Hopper-v5", help="Env id to recreate for evaluation.")
     return parser.parse_args()
 
 
