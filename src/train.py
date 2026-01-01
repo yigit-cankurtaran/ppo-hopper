@@ -1,4 +1,4 @@
-"""Entry point for training a PPO agent on Hopper-v4.
+"""Entry point for training a PPO agent on Hopper-v5.
 
 The script favors readability over clever abstractions so it doubles
 as a mini-tutorial. Every major ingredient (seeding, env wrapping,
@@ -10,14 +10,18 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from .common import prepare_run_paths, set_global_seeds, timestamped_run_name
-
 import gymnasium as gym
 from stable_baselines3 import PPO
-from stable_baselines3.common.callbacks import CallbackList, CheckpointCallback, EvalCallback
+from stable_baselines3.common.callbacks import (
+    CallbackList,
+    CheckpointCallback,
+    EvalCallback,
+)
 from stable_baselines3.common.logger import configure
 from stable_baselines3.common.vec_env import VecNormalize, sync_envs_normalization
 from stable_baselines3.common.env_util import make_vec_env
+
+from .common import prepare_run_paths, set_global_seeds, timestamped_run_name
 
 
 class NormalizedEvalCallback(EvalCallback):
@@ -34,25 +38,85 @@ class NormalizedEvalCallback(EvalCallback):
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Train PPO on Hopper-v4 with SB3.")
-    parser.add_argument("--total-timesteps", type=int, default=1_000_000, help="Overall training budget.")
-    parser.add_argument("--num-envs", type=int, default=4, help="Parallel Hopper instances for faster data collection.")
-    parser.add_argument("--learning-rate", type=float, default=3e-4, help="Adam optimizer learning rate.")
-    parser.add_argument("--n-steps", type=int, default=2048, help="Rollout horizon before each policy update.")
-    parser.add_argument("--gamma", type=float, default=0.99, help="Discount factor for future rewards.")
-    parser.add_argument("--gae-lambda", type=float, default=0.95, help="Bias-variance trade-off parameter for GAE.")
-    parser.add_argument("--clip-range", type=float, default=0.2, help="PPO ratio clipping parameter.")
-    parser.add_argument("--entropy-coef", type=float, default=0.0, help="Encourages exploration when > 0.")
-    parser.add_argument("--run-name", type=str, default=None, help="Override auto-generated run folder name.")
-    parser.add_argument("--seed", type=int, default=7, help="Base RNG seed for Python/NumPy/Torch/Gym.")
-    parser.add_argument("--resume-from", type=str, default=None, help="Path to a PPO checkpoint (.zip) to keep training.")
-    parser.add_argument("--checkpoint-every", type=int, default=250_000, help="Timesteps between checkpoint saves.")
-    parser.add_argument("--eval-frequency", type=int, default=50_000, help="Timesteps between evaluation sweeps.")
-    parser.add_argument("--eval-episodes", type=int, default=5, help="Episodes per evaluation call.")
+    parser = argparse.ArgumentParser(description="Train PPO on Hopper-v5 with SB3.")
+    parser.add_argument(
+        "--total-timesteps",
+        type=int,
+        default=1_000_000,
+        help="Overall training budget.",
+    )
+    parser.add_argument(
+        "--num-envs",
+        type=int,
+        default=4,
+        help="Parallel Hopper instances for faster data collection.",
+    )
+    parser.add_argument(
+        "--learning-rate",
+        type=float,
+        default=3e-4,
+        help="Adam optimizer learning rate.",
+    )
+    parser.add_argument(
+        "--n-steps",
+        type=int,
+        default=2048,
+        help="Rollout horizon before each policy update.",
+    )
+    parser.add_argument(
+        "--gamma", type=float, default=0.99, help="Discount factor for future rewards."
+    )
+    parser.add_argument(
+        "--gae-lambda",
+        type=float,
+        default=0.95,
+        help="Bias-variance trade-off parameter for GAE.",
+    )
+    parser.add_argument(
+        "--clip-range", type=float, default=0.2, help="PPO ratio clipping parameter."
+    )
+    parser.add_argument(
+        "--entropy-coef",
+        type=float,
+        default=0.0,
+        help="Encourages exploration when > 0.",
+    )
+    parser.add_argument(
+        "--run-name",
+        type=str,
+        default=None,
+        help="Override auto-generated run folder name.",
+    )
+    parser.add_argument(
+        "--seed", type=int, default=7, help="Base RNG seed for Python/NumPy/Torch/Gym."
+    )
+    parser.add_argument(
+        "--resume-from",
+        type=str,
+        default=None,
+        help="Path to a PPO checkpoint (.zip) to keep training.",
+    )
+    parser.add_argument(
+        "--checkpoint-every",
+        type=int,
+        default=250_000,
+        help="Timesteps between checkpoint saves.",
+    )
+    parser.add_argument(
+        "--eval-frequency",
+        type=int,
+        default=50_000,
+        help="Timesteps between evaluation sweeps.",
+    )
+    parser.add_argument(
+        "--eval-episodes", type=int, default=5, help="Episodes per evaluation call."
+    )
     return parser.parse_args()
 
 
-def build_training_env(env_id: str, num_envs: int, seed: int, monitor_dir: Path) -> VecNormalize:
+def build_training_env(
+    env_id: str, num_envs: int, seed: int, monitor_dir: Path
+) -> VecNormalize:
     """Create a vectorized Hopper env with monitoring + normalization."""
     vec_env = make_vec_env(
         env_id,
@@ -92,10 +156,12 @@ def main() -> None:
     run_name = args.run_name or timestamped_run_name()
     set_global_seeds(args.seed)
     paths = prepare_run_paths(run_name)
-    env_id = "Hopper-v4"
+    env_id = "Hopper-v5"
 
     # Training env collects rollouts; evaluation env only runs in callbacks.
-    train_env = build_training_env(env_id, args.num_envs, args.seed, paths.monitor_dir / "train")
+    train_env = build_training_env(
+        env_id, args.num_envs, args.seed, paths.monitor_dir / "train"
+    )
     eval_env = build_eval_env(env_id, args.seed + 1000, paths.monitor_dir / "eval")
 
     policy_kwargs = dict(
@@ -152,7 +218,9 @@ def main() -> None:
     )
 
     callbacks = CallbackList([checkpoint_callback, eval_callback])
-    print(f"Starting training run '{run_name}' with total timesteps={args.total_timesteps:,}")
+    print(
+        f"Starting training run '{run_name}' with total timesteps={args.total_timesteps:,}"
+    )
     model.learn(
         total_timesteps=args.total_timesteps,
         callback=callbacks,
