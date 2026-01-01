@@ -38,14 +38,19 @@ def resolve_run_dir(args: argparse.Namespace) -> Path:
 
 
 def load_monitor_dataframe(monitor_dir: Path) -> pd.DataFrame:
+    """Load Gymnasium Monitor CSV files and return a single tidy frame."""
     csv_files = sorted(monitor_dir.glob("*.csv"))
     frames = []
     for csv_path in csv_files:
-        df = pd.read_csv(csv_path, skiprows=1, header=None, names=["r", "l", "t"])
+        # Each file starts with a JSON metadata line followed by the header row,
+        # so we skip that metadata line and let pandas parse the header normally.
+        df = pd.read_csv(csv_path, skiprows=1)
+        df = df.rename(columns={"r": "r", "l": "l", "t": "t"})
         frames.append(df)
     if not frames:
         return pd.DataFrame(columns=["r", "l", "t"])
     combined = pd.concat(frames, ignore_index=True)
+    combined = combined[["r", "l", "t"]].apply(pd.to_numeric)
     combined.sort_values("t", inplace=True)
     combined.reset_index(drop=True, inplace=True)
     return combined
